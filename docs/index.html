@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生物資訊期末報告｜預測分析</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5c677d; --line:#e4e7eb; --accent:#2a6f97; --bg:#f7f9fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.75; }
+  header { background:var(--accent); color:#fff; padding:48px 20px 36px; }
+  header h1 { margin:0 0 6px; font-size:2rem; }
+  header p { margin:0; opacity:.9; }
+  nav { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); z-index:5; }
+  nav .wrap { display:flex; gap:22px; overflow-x:auto; padding:12px 20px; }
+  nav a { color:var(--muted); text-decoration:none; white-space:nowrap; font-weight:500; }
+  nav a:hover { color:var(--accent); }
+  .wrap { max-width:960px; margin:0 auto; }
+  main .wrap { padding:0 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin:24px 0; }
+  h2 { margin-top:0; font-size:1.4rem; border-left:5px solid var(--accent); padding-left:10px; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; margin:12px 0; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { background:#f0f4f8; }
+  tr.best td { background:#e8f3f9; font-weight:600; }
+  img { max-width:100%; border:1px solid var(--line); border-radius:8px; margin:10px 0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
+  .card { background:var(--bg); border-radius:10px; padding:14px 16px; }
+  .card .k { color:var(--muted); font-size:.85rem; }
+  .card .v { font-size:1.35rem; font-weight:700; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  .note { background:#fff8e6; border-left:4px solid #d4a017; padding:10px 14px; border-radius:6px; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:30px 20px 50px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>生物資訊期末報告：資料預測與最佳模型</h1>
+  <p id="subtitle">比較多種預測模型，找出最準確的方法，並預測後續數據</p>
+</div></header>
+
+<nav><div class="wrap">
+  <a href="#home">首頁</a><a href="#data">資料</a><a href="#method">方法</a>
+  <a href="#results">結果</a><a href="#conclusion">結論</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section id="home">
+  <h2>首頁｜摘要</h2>
+  <div class="cards">
+    <div class="card"><div class="k">資料</div><div class="v" id="c-data">—</div></div>
+    <div class="card"><div class="k">比較模型數</div><div class="v" id="c-n">—</div></div>
+    <div class="card"><div class="k">最佳模型</div><div class="v" id="c-best">—</div></div>
+    <div class="card"><div class="k" id="c-metric-k">測試誤差</div><div class="v" id="c-metric">—</div></div>
+  </div>
+  <p id="summary-text"></p>
+</section>
+
+<section id="data">
+  <h2>資料</h2>
+  <p id="data-desc"></p>
+  <p class="muted" id="data-meta"></p>
+  <p class="muted">前幾筆資料預覽：</p>
+  <div id="preview"></div>
+</section>
+
+<section id="method">
+  <h2>方法</h2>
+  <ol>
+    <li><b>切分資料：</b><span id="m-split"></span></li>
+    <li><b>建立模型：</b>同時訓練多種模型（見下表），每個模型都只能看到訓練資料。</li>
+    <li><b>評估：</b>讓每個模型預測測試資料，再和真實值比較，計算誤差指標：
+      <ul>
+        <li><b>MAE</b>（平均絕對誤差）：平均差了多少，單位與原資料相同。</li>
+        <li><b>RMSE</b>（均方根誤差）：和 MAE 類似，但對「差很多」的情況懲罰更重。</li>
+        <li><b>MAPE</b>（平均絕對百分比誤差）：平均差了百分之幾。</li>
+        <li><b>R²</b>（決定係數）：越接近 1 越好；小於 0 代表比「直接猜平均值」還差。</li>
+      </ul>
+    </li>
+    <li><b>選最佳：</b><span id="m-select"></span></li>
+    <li id="m-forecast-li"><b>預測未來：</b><span id="m-forecast"></span></li>
+  </ol>
+  <p class="muted">分析程式碼：<code>analysis/run_analysis.py</code>（Python：pandas、scikit-learn、statsmodels、matplotlib）。</p>
+</section>
+
+<section id="results">
+  <h2>結果</h2>
+  <h3>模型比較表</h3>
+  <div id="table"></div>
+  <p class="muted">藍底那一列為最佳模型。數字越小越好（R² 除外）。</p>
+  <div id="figs"></div>
+  <div id="forecast-block"></div>
+</section>
+
+<section id="conclusion">
+  <h2>結論</h2>
+  <p id="conclusion-auto"></p>
+  <div class="note">
+    <!-- ✏️ 在這裡寫你自己的討論：為什麼這個模型比較好？資料有什麼限制？臨床或研究上的意義？ -->
+    <p><b>討論（請自行補充）：</b>例如資料的限制、模型的假設、結果在臨床或研究上的意義、未來可以改進的方向。</p>
+  </div>
+</section>
+
+</div></main>
+
+<footer>
+  <span id="gen-time"></span> ・ 原始碼放在本網站的 GitHub repository
+</footer>
+
+<script src="results/results.js"></script>
+<script>
+(function () {
+  const R = window.RESULTS;
+  if (!R) { document.getElementById("summary-text").textContent = "找不到結果檔，請先執行 python analysis/run_analysis.py"; return; }
+  const $ = id => document.getElementById(id);
+  const fmt = v => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString("zh-TW", {maximumFractionDigits: 2});
+  const isTS = R.mode === "timeseries";
+  const best = R.results[0];
+
+  $("c-data").textContent = R.n_rows + " 筆";
+  $("c-n").textContent = R.results.length + " 種";
+  $("c-best").textContent = R.best_model;
+  $("c-metric-k").textContent = "最佳模型測試 " + R.select_by;
+  $("c-metric").textContent = fmt(best[R.select_by]);
+
+  const ds = R.dataset;
+  $("data-desc").innerHTML = "<b>" + ds.title + "</b><br>" + ds.description +
+    (ds.source_url ? ' <a href="' + ds.source_url + '" target="_blank" rel="noopener">資料來源</a>' : "");
+  $("data-meta").textContent = "檔案：" + ds.file + "；預測目標欄位：" + ds.target +
+    (isTS ? "；時間欄位：" + ds.time + "（" + R.time_range[0] + " 至 " + R.time_range[1] + "）"
+          : "；使用的特徵欄位：" + R.features.join("、"));
+
+  // 資料預覽
+  const cols = Object.keys(R.preview[0] || {});
+  $("preview").innerHTML = "<table><tr>" + cols.map(c => "<th>" + c + "</th>").join("") + "</tr>" +
+    R.preview.map(r => "<tr>" + cols.map(c => "<td>" + (c === ds.time ? r[c] : fmt(r[c])) + "</td>").join("") + "</tr>").join("") + "</table>";
+
+  // 方法
+  $("m-split").textContent = isTS
+    ? "依時間排序，前 " + R.n_train + " 筆當訓練資料，最後 " + R.n_test + " 筆當測試資料（模擬「用過去預測未來」）。"
+    : "隨機抽 " + R.n_train + " 筆當訓練資料、" + R.n_test + " 筆當測試資料；訓練資料內另做 5 折交叉驗證（CV_RMSE）。";
+  $("m-select").textContent = "以測試資料上的 " + R.select_by + " 最小者為最佳模型。";
+  if (isTS) $("m-forecast").textContent = "用全部資料重新訓練最佳模型，往後預測 " + R.forecast_horizon + " 期。";
+  else $("m-forecast-li").style.display = "none";
+
+  // 比較表
+  const mcols = Object.keys(best).filter(k => k !== "model");
+  $("table").innerHTML = "<table><tr><th>排名</th><th style='text-align:left'>模型</th>" + mcols.map(c => "<th>" + c + (c === "MAPE" ? " (%)" : "") + "</th>").join("") + "</tr>" +
+    R.results.map((r, i) => '<tr class="' + (i === 0 ? "best" : "") + '"><td>' + (i + 1) + "</td><td style='text-align:left'>" + r.model + "</td>" +
+      mcols.map(c => "<td>" + fmt(r[c]) + "</td>").join("") + "</tr>").join("") + "</table>";
+
+  // 圖
+  const caps = isTS
+    ? ["圖 1：各模型在測試期間的預測（粗線為最佳模型），黑線為真實值。", "圖 2：最佳模型對未來 " + R.forecast_horizon + " 期的預測。", "圖 3：各模型測試誤差（" + R.select_by + "）比較。"]
+    : ["圖 1：最佳模型的預測值 vs 真實值（越靠近虛線越準）。", "圖 2：各特徵的重要性（打亂該欄位後模型變差多少）。", "圖 3：各模型測試誤差（" + R.select_by + "）比較。"];
+  $("figs").innerHTML = R.figures.map((f, i) => '<figure style="margin:0"><img src="results/' + f + "?v=" + encodeURIComponent(R.generated_at) + '" alt="' + caps[i] + '"><figcaption class="muted">' + caps[i] + "</figcaption></figure>").join("");
+
+  if (isTS && R.forecast.length) {
+    $("forecast-block").innerHTML = "<h3>未來預測值</h3><table><tr><th>" + ds.time + "</th><th>預測 " + ds.target + "</th></tr>" +
+      R.forecast.map(r => "<tr><td>" + r.time + "</td><td>" + fmt(r.prediction) + "</td></tr>").join("") + "</table>";
+  }
+
+  // 自動摘要與結論
+  const second = R.results[1];
+  let txt = "本報告使用「" + ds.title + "」共 " + R.n_rows + " 筆資料，比較 " + R.results.length + " 種預測模型。" +
+    "以測試資料的 " + R.select_by + " 評估，最佳模型為 <b>" + R.best_model + "</b>（" + R.select_by + " = " + fmt(best[R.select_by]) +
+    (best.MAPE != null ? "，平均誤差約 " + fmt(best.MAPE) + "%" : "") + "）。";
+  $("summary-text").innerHTML = txt;
+  let concl = txt + (second ? "第二名為 " + second.model + "（" + R.select_by + " = " + fmt(second[R.select_by]) + "）。" : "");
+  if (isTS && R.forecast.length) {
+    const last = R.forecast[R.forecast.length - 1];
+    concl += "依最佳模型預測，到 " + last.time + " 時 " + ds.target + " 約為 " + fmt(last.prediction) + "。";
+  }
+  $("conclusion-auto").innerHTML = concl;
+  $("gen-time").textContent = "結果產生時間：" + R.generated_at;
+  $("subtitle").textContent = ds.title;
+})();
+</script>
+</body>
+</html>
